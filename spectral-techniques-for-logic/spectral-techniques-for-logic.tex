@@ -99,6 +99,22 @@ Here multi-linear means that a term cannot contain such as $x^2$ or $x^3$ but it
 
 究竟是乜对应于乜?  What we need are not exactly Boolean \textit{functions}.  A Boolean function can be the tail of a rule, or the Working Memory (construed as a long conjunction of WME formulas).  But that is not very accurate.  For WM, we do not only care about its truth value, as we already assume that all the WMEs are true.  想象在某抽象空间里, 存在所有命题.
 
+Fourier expansion is just the familiar DNF (disjunctive normal form) in disguise, with $\{ \top, \bot \}$ replaced by $\{ -1, 1\}$, so that these functions are amenable to \textit{real analysis}.
+
+The dimension of the basis is $2^n$ which is exponential in $n$, the number of atomic propositions, and therefore unrealistic for computation.  But this view can serve as a guidance for ideas.
+
+首先想到的是 逻辑 rules 对这个 hypercube 的压缩。 但其实我们想压缩的是 the time series $\{ x_t \}$, where $x_t$ is the world state at time $t$, and $x_t \in$ hypercube.  所以 $\{ x_t \}$ is a trajectory inside the hypercube, and all the vertices that it visits is a subset of the hypercube, which can be described by a single boolean function.  But is that the desired compression?  Not exactly, but close.
+
+我们想要的压缩结果是 set of (universally quantified) logic formulas. These formulas
+
+Halmos gives us a map from the set of people to the set of propositions, or more generally, from the Subject Space $X$ to the set of (atomic) propositions.  The set of compound propositions (= world states) can have a Fourier expansion, with basis set = products of atomic propositions.  The map from Subject Space to atomic propositions may have a spectrum also, that can be analyzed next.  Aside from that, the universally quantified rules describe the ``world series'', which has Fourier expansions.  We should now clarify this latter idea.
+
+A universally quantified rules, such as the ``grandfather'' rule, has on the head side, a set of atomic propositions (grandfathers), and on the tail side, a set of pre-conditions, ie, conjunctions of fathers.  How to visualize this on the hypercube?  Each proposition is one dimension of the hypercube, which is a vector (either a zero vector or a unit vector).  The conjunction of two (or more) vectors = conjunction of propositions = a certain vertex, but which is not a complete world state, as other dimensions are ignored.  Only some of such conjunctions successfully map to a grandfather.  So there exists a map from the set of conjunctions to the set of grandfather atomic propositions.  And that's the rule, as a map.  I'm not sure how the representation of this map can benefit from the Fourier expansion of Boolean functions?
+
+Now instead of looking at individual propositions, look at the set of subjects $X$ as a whole.  Or the set of grandfather($x$) propositions.  They form a subset of the hypercube and therefore has a (non-trivial) Fourier expansion.  So do the set of conjunctions on the rule tail -- but they cannot be treated as a simple set, as they map to grandfathers with internal structure.  That structure is the intersection of cylinders -- which can have very complicated shapes.  Are the cylinders also a subset of the hypercube?  If so, the process of cylindrification can be Fourier-analyzed.
+
+
+
 \printbibliography
 
 \end{document}
