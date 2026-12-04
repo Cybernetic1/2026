@@ -113,7 +113,11 @@ A universally quantified rules, such as the ``grandfather'' rule, has on the hea
 
 Now instead of looking at individual propositions, look at the set of subjects $X$ as a whole.  Or the set of grandfather($x$) propositions.  They form a subset of the hypercube and therefore has a (non-trivial) Fourier expansion.  So do the set of conjunctions on the rule tail -- but they cannot be treated as a simple set, as they map to grandfathers with internal structure.  That structure is the intersection of cylinders -- which can have very complicated shapes.  Are the cylinders also a subset of the hypercube?  If so, the process of cylindrification can be Fourier-analyzed.
 
+What does the rule do?  It maps some conjunction of propositions to a new proposition...
 
+Can a logic rule be expressed in terms of a Boolean function?  Seems unfeasible, as the output of a rule is a proposition, not a truth value.
+
+Can cylindrification be related to Halmos' $\exists$? Indeed, $\exists x_1$ is the cylindrification along the other directions.  If so, then cylindrification still works when each atomic proposition is a distinct dimension.  A vector such as father(Adam, Bob) is one vertex on the hypercube.  But we have no way to locate the other coordinates of father(Adam, $x$).  This is because each father(a,b) becomes its own dimension; they are no longer in one dimension per each argument.  There is something special about R(x,y) being represented as points in $X \times Y$, which is lost in propositionalization.
 
 \printbibliography
 
