@@ -1,0 +1,65 @@
+\documentclass{article}
+\usepackage{amsmath}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+\section{QUESTION}
+
+How does our LT architecture, after proper vectorization, compare with traditional
+Transformer-based LLMs, in terms of the amount of computation per token (in our case, per WME, with proper adjustment)? with or without cross-binding-checks?
+
+\section{ANSWER}
+
+I’ll ground this with a direct FLOP-style scaling comparison (per WME vs per token), including the cross-binding term explicitly.
+
+Great question. After vectorization, LT is typically linear in WM size (W) (for fixed rule-bank), while Transformer attention is quadratic in context length (N) during training/full-sequence passes.
+
+For one sample (B=1):
+
+\begin{itemize}
+
+\item LT (no cross-binding checks):
+   \[
+   C_{\text{LT}} \sim O(MJIWL + MJLD)
+   \]
+   So per WME (divide by (W)):
+   \[
+   \frac{C_{\text{LT}}}{W} \sim O(MJIL) + O(MJLD/W)
+   \]
+   Dominant term is roughly (O(MJIL)): near-constant per WME as (W) grows.
+
+\item LT (with explicit cross-binding checks): adds roughly
+   \[
+   O(MWI(JL)^2)
+   \]
+   (or sparser variants). Per WME this is
+   \[
+   O(MI(JL)^2)
+   \]
+   So still linear total in (W), but much heavier constant due to $(JL)^2$.
+
+\item Transformer (per layer, training/full pass):
+   \[
+   C_{\text{Tr}} \sim O(N^2 d) + O(N d^2)
+   \]
+   Per token:
+   \[
+   \frac{C_{\text{Tr}}}{N} \sim O(Nd) + O(d^2)
+   \]
+   So token cost grows with (N) via attention.
+\end{itemize}
+
+\section{Bottom line}
+
+\begin{itemize}
+
+\item Without cross-binding: LT can be much cheaper at larger contexts because it avoids $N^2$-style global attention.
+
+\item With dense cross-binding: LT may still scale better in $W$, but constants can rise enough to erode that advantage unless bindings are sparse/masked/top-$k$.
+
+\item Vectorization improves throughput/constants, not asymptotic order.
+
+\end{itemize}
+
+\end{document}
