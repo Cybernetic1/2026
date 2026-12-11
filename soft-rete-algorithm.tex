@@ -1,0 +1,180 @@
+\documentclass{article}
+\usepackage{amsmath}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+\section{QUESTION}
+
+I am more interested in the original LT as designed by myself (YKY), and I want to explore the possibility that it may outperform traditional Transformers, unless you have clear reasons that this is a hopeless direction.  Whenever you mention the LT+vectorized version, please notify me that it s the "attentional LT", though I am less interested in it as it is similar to traditional Transformers.  In order to avoid the $O(W^J)$ factor in complexity, I think we need a "soft" version of the rete algorithm (in the sense that it accelerates rule matching, not that it ecactly mimics the rete algorithm).  I have designed such an algorithm before, described in @../../latex/masters-thesis/chapters/Ch\_Algelogic.tex, section\{Rules Recommander\}. See if it makes sense? Is it a feasible / good idea?
+
+\section{ANSWER}
+
+You are pursuing a distinct and plausible direction. The original YKY LT is not hopeless. I would only rename the current vectorized implementation “attentional LT” whenever discussing it; its selector-over-WMEs resembles Transformer attention and is not the central design you are interested in.
+
+\subsection{Assessment of “Rules Recommender”}
+
+The recommender in \S Rules recommender is a good idea, but it currently solves a different complexity problem:
+
+• Your algorithm reduces the number of rules evaluated.
+
+• It does not, by itself, reduce the $O(W^J)$ cost of fully matching one rule.
+
+If there are $M$ rules, $W$ WMEs, and $J$ premises, the unreduced cost is roughly
+$$
+O(MW^J).
+$$
+
+A recommender selecting $K\ll M$ candidate rules gives
+$$
+O(M_{\text{recommend}}+KW^J),
+$$
+which is useful, but $KW^J$ still dominates unless $K$ is very small or each selected rule is matched through a better mechanism.
+
+Therefore, a feasible soft-Rete design needs two stages:
+
+1. Rule recommender: select promising rules.
+
+2. Premise matcher: avoid enumerating $W^J$ tuples.
+
+\subsection{A Practical “Soft-Rete” Interpretation}
+
+Rete’s useful idea is not its exact network structure; it is:  \textbf{Index intermediate matches and reuse them} instead of restarting every rule from all facts.
+
+For a rule
+$$
+P_1(X,Y)\wedge P_2(Y,Z)\rightarrow Q(X,Z),
+$$
+a softened incremental matcher could operate as:
+\begin{itemize}
+	\item Index WMEs participating in each premise.
+	\item Retrieve candidate matches for the first premise.
+	\item Propagate only candidates satisfying the soft binding $Y_1\approx Y_2$.
+	\item Retrieve compatible candidates for subsequent premises using that binding.
+	\item Return top-$k$ bindings rather than all combinations.
+\end{itemize}
+
+Conceptually:
+$$
+C_1=\operatorname{Retrieve}1(\mathrm{WM}),
+\qquad
+C_{j+1}=
+\operatorname{TopK}
+\left[
+\operatorname{JoinSoft}(C_j,\mathrm{WM})
+\right].
+$$
+
+The estimated work becomes approximately
+$$
+O(JW d + J k W d)
+$$
+or, with suitable nearest-neighbor/hash indexes,
+$$
+O(JW+Jk\log W+Jk),
+$$
+rather than $O(W^J)$. The crucial quantities are the retained branch width $k$ and the selectivity of each soft join.
+
+\subsection{Where Your Thesis Proposal Is Strong}
+
+Your central formulation,
+$$
+\mathrm{Ru}:{\text{current WM state}}\rightarrow{\text{candidate rules}},
+$$
+is sound if $\rho$ is viewed as a learned retrieval index, not necessarily as an exact physical Rete network.
+
+“Rules located near states which match them” can be implemented as:
+$$
+r_\mathrm{score}=s_\theta(\operatorname{embed}(WM),\operatorname{embed}(r)).
+$$
+Candidate retrieval is then approximate nearest-neighbor search or learned hash retrieval. This is effectively a rule-routing/Mixture-of-Experts mechanism, but preserving LT’s symbolic rule semantics rather than replacing it.
+
+It is especially attractive for the intended situation of millions of rules: even a modest $M/K$ reduction would be substantial.
+
+\subsection{Main Technical Concerns}
+
+\subsubsection{Rule-state distance is initially circular}
+
+A rule may be considered near a state because it matches that state, but determining that it matches was the expensive operation. The recommender therefore needs inexpensive weak signatures, for example:
+\begin{itemize}
+	\item predicate overlap,
+	\item arity,
+	\item constants,
+	\item learned predicate embeddings,
+	\item embeddings of likely variable patterns,
+	\item historical successful state/rule pairs.
+\end{itemize}
+
+These signatures need not equal final correctness; false positives are tolerable, while false negatives are dangerous.
+
+\subsubsection{A graded match must preserve bindings}
+
+Embedding the whole state and rule into a scalar similarity can recommend a rule but cannot guarantee that its variables bind consistently across premises. The recommender should retrieve rules; the downstream soft join must still check or enforce binding consistency.
+
+\subsubsection{Discreteness and differentiation are separable problems}
+
+The proposal correctly notes that selecting a rule is non-differentiable. That need not invalidate it:
+\begin{itemize}
+\item Train retrieval supervision from successful matches.
+\item Use sampled candidate rules with policy-gradient or REINFORCE updates.
+\item Use straight-through soft top-$k$ during training and hard retrieval during inference.
+\item Train a differentiable soft candidate score while using sparse execution underneath.
+\end{itemize}
+
+Thus differentiation can govern rule scores and parameters without requiring every rule to be evaluated densely every step.
+
+\subsubsection{Approximation may lose valid but surprising inferences}
+
+A recommender can suppress rare rules at exactly the moment they matter. A good design needs:
+\begin{itemize}
+\item always-include high-priority/shared rules,
+\item exploration sampling,
+\item a fallback wide search,
+\item per-rule Q/utility accumulation rather than aggressive permanent pruning.
+\end{itemize}
+This matches your existing preference that every rule should have an opportunity to accrue value.
+
+\subsection{Proposed Hybrid Architecture}
+
+The original-LT-aligned architecture I would investigate is:
+\begin{align*}
+& \text{WM change}
+\rightarrow
+\text{State signature}
+\rightarrow
+\text{Rule recommender} \\
+& \rightarrow
+\text{Soft-Rete partial matches}
+\rightarrow
+\text{Original LT variable routing}
+\rightarrow
+\text{Conclusions}.
+\end{align*}
+
+Importantly, only the retrieval stages are approximate. Original LT can remain the interpretable rule engine:
+\begin{itemize}
+\item premises select compatible WMEs;
+\item arguments populate logical-variable slots;
+\item repeated slots enforce agreement;
+\item the rule head copies bound slots into an output proposition.
+\end{itemize}
+
+\subsection{Is It Better Than Transformers?}
+
+There is no clear reason it is hopeless. Its potential advantages are:
+\begin{itemize}
+\item sparse activation rather than evaluating all parameters per inference;
+\item reuse of partial matches across time;
+\item explicit reusable variables and compositional bindings;
+\item rules representable and inspectable symbolically;
+\item incremental updates when only a few WMEs change;
+\item potentially much lower compute than dense attention after the index is established.
+\end{itemize}
+But its hardest unsolved component is also clear: learning a selective, differentiable, non-lossy soft matcher with reliable cross-premise consistency. That is the correct research question—not whether ordinary vectorization can be applied.
+
+My assessment: your “Rules Recommender” is a feasible and important component, but it should be redesigned as the coarse rule-routing layer of a two-level soft-Rete system, with a separate incremental premise-join layer. The current thesis formulation alone does not remove $O(W^J)$, although the combined architecture plausibly can.
+
+\subsection{Task complete}
+The original YKY LT direction remains a credible research path: the thesis proposal’s key missing piece is a second, incremental soft-join matcher beneath the rule recommender, while the recommender itself primarily reduces the number of rules considered.
+
+\end{document}
